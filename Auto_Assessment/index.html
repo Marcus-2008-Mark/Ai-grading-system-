@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auto Assessments — AI Grading Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eefaf1;
+    --bg-deep:#dfeee3;
+    --glass:rgba(255,255,255,0.82);
+    --glass-strong:rgba(255,255,255,0.94);
+    --line:rgba(12,92,52,0.16);
+    --txt:#143a2a;
+    --muted:#51715d;
+    --accent:#0f8b4d;
+    --accent-strong:#0a6e3d;
+    --accent-soft:#dff7e8;
+    --green:#1ea85d;
+    --green-deep:#0d5a33;
+    --green-soft:#dff8ec;
+    --danger:#d74f5d;
+    --warn:#d9a541;
+    --radius:20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    color: var(--txt);
+    background: linear-gradient(180deg, var(--bg) 0%, #f8fdf9 35%, var(--bg) 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.3; z-index: 0; pointer-events: none; animation: drift 22s ease-in-out infinite alternate;
+  }
+  .orb.a { width: 500px; height: 500px; background: rgba(18, 151, 73, 0.42); top: -160px; left: -100px; }
+  .orb.b { width: 480px; height: 480px; background: rgba(12, 118, 67, 0.26); bottom: -180px; right: -80px; animation-delay: -10s; }
+  .orb.c { width: 260px; height: 260px; background: rgba(13, 92, 51, 0.18); top: 38%; left: 60%; animation-delay: -16s; }
+  @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(45px, 30px) scale(1.14); } }
+
+  .grain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .wrap { position: relative; z-index: 2; max-width: 980px; margin: 0 auto; padding: 34px 18px 90px; }
+
+  .hero { text-align: center; padding: 18px 0 26px; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+  .brand-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
+  .uni-logo {
+    position: relative; width: 126px; height: 126px; border-radius: 50%;
+    background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+    box-shadow: 0 18px 36px rgba(10,110,61,0.2); border: 6px solid #ffffff; overflow: hidden;
+  }
+  .uni-logo::before {
+    content: ""; position: absolute; inset: 18px; border-radius: 50%; background: #fff; opacity: 0.14; border: 2px solid rgba(255,255,255,0.35);
+  }
+  .logo-book {
+    position: absolute; left: 24px; right: 24px; top: 36px; bottom: 28px; border-radius: 12px 12px 18px 18px;
+    background: linear-gradient(180deg, #fefefe 0%, #ecf9f1 100%); box-shadow: inset 0 0 0 3px rgba(10,110,61,0.18); transform: rotate(-6deg);
+  }
+  .logo-book::before, .logo-book::after { content: ""; position: absolute; top: 8px; bottom: 8px; width: 2px; background: rgba(10,110,61,0.24); }
+  .logo-book::before { left: 26%; }
+  .logo-book::after { right: 26%; }
+  .logo-book .spine { position: absolute; inset: 6px 18px 6px 18px; border-radius: 8px; background: linear-gradient(180deg, rgba(10,110,61,0.15), rgba(10,110,61,0.05)); border: 2px solid rgba(10,110,61,0.2); }
+  .logo-book .pages { position: absolute; inset: 14px 16px 18px 16px; border-radius: 8px; background: repeating-linear-gradient(180deg, rgba(10,110,61,0.12), rgba(10,110,61,0.12) 2px, rgba(255,255,255,0) 2px, rgba(255,255,255,0) 8px); }
+  .logo-globe {
+    position: absolute; width: 42px; height: 42px; left: 42px; bottom: 18px; border-radius: 50%;
+    background: linear-gradient(180deg, #f5fbf7 0%, #e5f7ed 100%); border: 3px solid rgba(10,110,61,0.38);
+  }
+  .logo-globe::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: linear-gradient(180deg, rgba(10,110,61,0.8), rgba(10,110,61,0.25)); clip-path: polygon(18% 0, 82% 0, 100% 52%, 82% 100%, 18% 100%, 0 52%); }
+  .logo-globe::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; background: rgba(10,110,61,0.4); transform: translateX(-50%); }
+
+  .eyebrow{ display:inline-flex; align-items:center; gap:9px; font-size:.74rem; letter-spacing:.28em; text-transform:uppercase; color:var(--muted); border:1px solid var(--line); padding:7px 16px; border-radius:99px; background:var(--glass); backdrop-filter:blur(8px); }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--warn); box-shadow:0 0 10px currentColor; transition:.4s; }
+  .dot.on{ background: var(--accent); color: var(--accent); }
+  .dot.off{ background: var(--danger); color: var(--danger); }
+  h1{ font-family:"Fraunces",serif; font-weight:700; font-size:clamp(2.3rem,6vw,3.9rem); line-height:1.06; margin:18px 0 12px; color: var(--txt); }
+  h1 .shine{ background: linear-gradient(90deg, var(--green-deep) 8%, var(--accent) 35%, #5cbf7a 64%, var(--green) 100%); background-size: 200% auto; -webkit-background-clip:text; background-clip:text; color: transparent; animation: sheen 7s linear infinite; }
+  @keyframes sheen{ to{background-position:200% center} }
+  .tag{ color:var(--muted); font-size:1.02rem; max-width:560px; margin:0 auto; line-height:1.6; }
+  @keyframes rise{ from{opacity:0;transform:translateY(26px)} to{opacity:1;transform:none} }
+
+  .modes{ display:flex; justify-content:center; margin: 10px 0 24px; animation: rise .9s .12s cubic-bezier(.2,.8,.2,1) both; }
+  .seg{ position:relative; display:flex; border:1px solid var(--line); border-radius:99px; padding:5px; background:var(--glass); backdrop-filter:blur(10px); }
+  .seg button{ position:relative; z-index:2; border:0; background:transparent; color:var(--muted); font:600 .93rem "Space Grotesk"; padding:11px 34px; border-radius:99px; cursor:pointer; transition:color .25s; }
+  .seg button.active{ color: #fff; }
+  .seg .pill{ position:absolute; z-index:1; top:5px; bottom:5px; border-radius:99px; background:linear-gradient(120deg,var(--accent),var(--green)); box-shadow:0 8px 22px rgba(15,139,77,.28); transition:left .35s cubic-bezier(.6,0,.2,1.4),width .35s cubic-bezier(.6,0,.2,1.4); }
+
+  .card{ background:var(--glass); border:1px solid var(--line); border-radius:var(--radius); padding:30px; backdrop-filter:blur(14px); box-shadow:0 18px 52px rgba(34, 77, 52, 0.08); animation:rise .8s .18s cubic-bezier(.2,.8,.2,1) both; }
+  .hidden{ display:none!important; }
+  h2{ font-family:"Fraunces",serif; font-size:1.55rem; margin-bottom:6px; color:var(--txt); }
+  .lede{ color:var(--muted); font-size:.9rem; margin-bottom:8px; line-height:1.6; }
+  label{ display:block; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:16px 0 7px; font-weight:600; }
+  input[type=text],input[type=password],input[type=number],textarea,select{ width:100%; background:rgba(255,255,255,.7); border:1px solid var(--line); color:var(--txt); padding:12px 14px; border-radius:12px; font:500 .95rem "Space Grotesk"; outline:none; transition:.18s; }
+  input:focus,textarea:focus,select:focus{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(15,139,77,.12); }
+  textarea{ resize:vertical; min-height:72px; }
+  .row{ display:flex; gap:14px; }
+  .row>div{ flex:1; }
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:22px; width:100%; padding:14px; border:0; border-radius:12px; font:700 1rem "Space Grotesk"; cursor:pointer; color:#fff; background:linear-gradient(120deg,var(--accent),var(--green)); box-shadow:0 12px 28px rgba(15,139,77,.22); transition:.18s; }
+  .btn:hover:not(:disabled){ transform:translateY(-2px); box-shadow:0 16px 36px rgba(15,139,77,.28); filter:brightness(1.03); }
+  .btn:active:not(:disabled){ transform:translateY(0); }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+  .btn.ghost{ background:rgba(255,255,255,.4); border:1px solid var(--line); box-shadow:none; color:var(--txt); width:auto; padding:9px 16px; font-size:.83rem; margin-top:0; text-decoration:none; }
+  .btn.small{ width:auto; padding:8px 14px; font-size:.8rem; margin-top:0; }
+
+  .drop{ margin-top:6px; border:1.5px dashed rgba(14,110,61,0.3); border-radius:14px; padding:34px 20px; text-align:center; cursor:pointer; color:var(--muted); transition:.2s; background:rgba(255,255,255,.28); }
+  .drop:hover,.drop.over{ border-color:var(--accent); background:rgba(15,139,77,.04); color:var(--txt); transform:scale(1.005); }
+  .drop .fname{ color:var(--accent-strong); font-weight:600; margin-top:8px; font-size:.88rem; }
+
+  .msg{ margin-top:16px; padding:12px 15px; border-radius:12px; font-size:.9rem; display:none; }
+  .msg.err{ display:block; background:rgba(215,79,93,.08); border:1px solid rgba(215,79,93,.25); color:#ab3a46; }
+  .msg.ok{ display:block; background:rgba(15,139,77,.08); border:1px solid rgba(15,139,77,.2); color:#0d683a; }
+  .msg.warnm{ display:block; background:rgba(217,165,65,.12); border:1px solid rgba(217,165,65,.25); color:#8b6719; }
+
+  .overlay{ position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; background:rgba(10,30,18,.72); backdrop-filter:blur(8px); }
+  .overlay.show{ display:flex; }
+  .overlay .box{ text-align:center; animation:rise .5s both; }
+  .halo{ width:110px; height:110px; margin:0 auto 24px; border-radius:50%; position:relative; background:conic-gradient(from 0deg,var(--green),var(--accent),var(--green-deep),var(--accent)); animation:spin 2.4s linear infinite; -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px)); mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px)); }
+  @keyframes spin{ to{transform:rotate(360deg)} }
+  .overlay .step{ font-family:"Fraunces",serif; font-size:1.3rem; color: #fff; }
+  .overlay .sub2{ color:rgba(255,255,255,.8); font-size:.85rem; margin-top:8px; }
+
+  .result{ margin-top:26px; animation:rise .7s both; }
+  .ringwrap{ display:flex; gap:28px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .ring{ position:relative; width:160px; height:160px; flex-shrink:0; }
+  .ring svg{ transform:rotate(-90deg); }
+  .ring .pct{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring .pct b{ font-family:"Fraunces",serif; font-size:2.1rem; }
+  .ring .pct span{ font-size:.68rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .facts{ display:flex; gap:12px; flex-wrap:wrap; }
+  .fact{ flex:1; min-width:120px; background:rgba(255,255,255,.5); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .fact b{ font-size:1.35rem; font-family:"Fraunces",serif; }
+  .fact span{ display:block; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+  table{ width:100%; border-collapse:collapse; margin-top:20px; font-size:.88rem; }
+  th,td{ padding:11px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th{ color:var(--muted); font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; }
+  .badge{ display:inline-block; padding:3px 11px; border-radius:99px; font-size:.74rem; font-weight:700; white-space:nowrap; }
+  .badge.p{ background:rgba(15,139,77,.1); color:#0d6e3f; }
+  .badge.f{ background:rgba(215,79,93,.12); color:#9d3847; }
+
+  .qcard{ background:rgba(255,255,255,.5); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:14px; animation:rise .5s both; }
+  .qhead{ display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+  .qhead h4{ font-size:.88rem; color:var(--accent-strong); letter-spacing:.05em; }
+  .x{ border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:1rem; padding:4px 8px; border-radius:8px; transition:.15s; }
+  .x:hover{ color:var(--danger); background:rgba(215,79,93,.08); }
+
+  .section{ margin-top:30px; border-top:1px solid var(--line); padding-top:24px; }
+  .section h3{ font-family:"Fraunces",serif; font-size:1.15rem; margin-bottom:5px; }
+  .hint{ color:var(--muted); font-size:.83rem; line-height:1.5; }
+  .pillbar{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .jrow{ background:rgba(255,255,255,.48); border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin-top:10px; }
+  .jrow .top{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; }
+  .jrow .who{ font-weight:700; }
+  .jrow .meta{ color:var(--muted); font-size:.78rem; margin-top:2px; }
+  .jbody{ display:none; margin-top:12px; border-top:1px dashed var(--line); padding-top:12px; font-size:.85rem; color:#21473d; line-height:1.65; white-space:pre-wrap; }
+  .jrow.open .jbody{ display:block; }
+  .chev{ transition:.25s; color:var(--muted); }
+  .jrow.open .chev{ transform:rotate(90deg); }
+  pre.out{ background:rgba(255,255,255,.55); border:1px solid var(--line); border-radius:12px; padding:16px; font-size:.8rem; overflow:auto; max-height:300px; margin-top:12px; white-space:pre-wrap; }
+
+  .footer{ margin-top:34px; text-align:center; color:var(--muted); font-size:.76rem; }
+  .footer a{ color:var(--accent-strong); text-decoration:none; }
+  @media(max-width:640px){ .row{ flex-direction:column; gap:0; } }
+</style>
+<base target="_blank">
+</head>
+<body>
+<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grain"></div>
+
+<!-- marking overlay -->
+<div class="overlay" id="overlay">
+  <div class="box">
+    <div class="halo"></div>
+    <div class="step" id="ov-step">Uploading your script…</div>
+    <div class="sub2">The AI marker is reading, grading and writing justifications</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand-wrap" aria-label="Wukari University logo">
+      <div class="uni-logo">
+        <div class="logo-book">
+          <div class="spine"></div>
+          <div class="pages"></div>
+        </div>
+        <div class="logo-globe"></div>
+      </div>
+    </div>
+    <span class="eyebrow"><span class="dot" id="health-dot"></span><span id="health-txt">Connecting to server…</span></span>
+    <h1>Auto <span class="shine">Assessments</span></h1>
+    <p class="tag">Wukari University AI submission portal — upload your PDF, receive instant grading, clear question-by-question feedback, and keep every result in the official course register.</p>
+  </header>
+
+  <div class="modes">
+    <div class="seg" id="seg">
+      <div class="pill" id="seg-pill"></div>
+      <button id="tab-student" class="active" onclick="switchTab('student')">🎓 Student</button>
+      <button id="tab-lecturer" onclick="switchTab('lecturer')">🧑‍🏫 Lecturer</button>
+    </div>
+  </div>
+
+  <!-- ================= STUDENT ================= -->
+  <section id="view-student" class="card">
+    <h2>Submit your assignment</h2>
+    <p class="lede">One PDF per student. Grading is instant — you'll see your score and the AI's justification per question.</p>
+
+    <div class="row">
+      <div>
+        <label for="s-course">Course</label>
+        <input type="text" id="s-course" list="course-list" placeholder="Pick or type your course code" />
+        <datalist id="course-list"></datalist>
+      </div>
+      <div>
+        <label for="s-matric">Matric Number</label>
+        <input type="text" id="s-matric" placeholder="e.g. 20/55XA001" />
+      </div>
+    </div>
+
+    <label>Answer script — PDF only</label>
+    <div class="drop" id="drop">
+      <div>📄 &nbsp;Click to choose a PDF, or drag &amp; drop it here</div>
+      <div class="fname" id="fname"></div>
+      <input type="file" id="s-file" accept="application/pdf,.pdf" hidden />
+    </div>
+
+    <button class="btn" id="submit-btn" onclick="submitAssignment()">Submit &amp; Get Marked ✨</button>
+    <div class="msg" id="s-msg"></div>
+
+    <div id="s-result" class="result hidden">
+      <h2 style="font-size:1.25rem">Your result</h2>
+      <div class="ringwrap">
+        <div class="ring">
+          <svg width="160" height="160">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(120,140,190,.15)" stroke-width="10"/>
+            <circle id="ring-fg" cx="80" cy="80" r="70" fill="none" stroke="url(#g1)" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"
+                    style="transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)"/>
+            <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#2ee6a8"/>
+            </linearGradient></defs>
+          </svg>
+          <div class="pct"><b id="r-percent">–</b><span>Score</span></div>
+        </div>
+        <div class="facts" style="flex:1">
+          <div class="fact"><b id="r-total">–</b><span>Points earned</span></div>
+          <div class="fact"><b id="r-max">–</b><span>Maximum</span></div>
+          <div class="fact" style="min-width:180px"><b id="r-name" style="font-size:1rem">—</b><span id="r-matric">Student</span></div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th style="width:90px">Question</th><th style="width:110px">Score</th><th>AI justification</th></tr></thead>
+        <tbody id="r-qbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= LECTURER ================= -->
+  <section id="view-lecturer" class="card hidden">
+    <!-- login -->
+    <div id="l-login" style="max-width:420px;margin:0 auto;text-align:center">
+      <h2>Lecturer access</h2>
+      <p class="lede">Sign in to post a rubric and review marked scripts.</p>
+      <label for="l-pass" style="text-align:left">Password</label>
+      <input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')lecturerLogin()" />
+      <button class="btn" id="login-btn" onclick="lecturerLogin()">Enter Console →</button>
+      <div class="msg" id="l-login-msg" style="text-align:left"></div>
+    </div>
+
+    <!-- panel -->
+    <div id="l-panel" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2>Lecturer Console</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:.76rem;color:var(--accent2)">● session active</span>
+          <button class="btn ghost" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <!-- rubric builder -->
+      <div class="section" style="border-top:0;padding-top:14px;margin-top:10px">
+        <h3>📝 Post an assessment rubric</h3>
+        <div class="row">
+          <div>
+            <label for="l-course">Course</label>
+            <select id="l-course" onchange="courseChanged()"></select>
+            <input type="text" id="l-course-custom" class="hidden" placeholder="Type course code, e.g. CSC 405" style="margin-top:8px"/>
+          </div>
+          <div>
+            <label for="l-title">Assessment title (optional)</label>
+            <input type="text" id="l-title" placeholder="e.g. Mid-semester test" />
+          </div>
+        </div>
+
+        <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center">
+          <label style="margin:0">Questions</label>
+          <button class="btn small ghost" onclick="addQuestion()">+ Add question</button>
+        </div>
+        <div id="q-list"></div>
+
+        <button class="btn" id="save-btn" onclick="saveRubric()">Save &amp; Post Rubric — notify students on WhatsApp</button>
+        <div class="msg" id="l-msg"></div>
+        <div class="pillbar">
+          <button class="btn small ghost" onclick="loadRubric()">📥 Load current rubric</button>
+        </div>
+        <pre id="rubric-view" class="out hidden"></pre>
+      </div>
+
+      <!-- live register -->
+      <div class="section">
+        <h3>📊 Live results register</h3>
+        <p class="hint">Every marked script is recorded in real time in the course spreadsheet — names, matric numbers, per-question scores and totals.</p>
+        <div class="pillbar">
+          <a class="btn small" style="text-decoration:none" target="_blank" rel="noopener"
+             href="{{ register_url }}">
+             Open the Google Sheet register ↗</a>
+        </div>
+      </div>
+
+      <!-- justifications console -->
+      <div class="section">
+        <h3>🗂 Marked scripts — AI justifications</h3>
+        <p class="hint">Every script the AI marks is pushed here as a breakdown — each question, the score it earned, why the AI awarded it, and the student's matric number attached. Expand any row to read the full justification.</p>
+        <p class="hint" id="j-note" style="display:none;color:#ffd9a3"></p>
+        <div class="pillbar">
+          <button class="btn small ghost" onclick="refreshJustifications()">🔄 Refresh</button>
+          <button class="btn small ghost" onclick="clearLog()">🗑 Clear local log</button>
+        </div>
+        <div id="j-list"></div>
+        <div id="j-empty" class="hint hidden" style="margin-top:14px">No marked scripts found yet. Breakdowns appear here as students submit and the AI grades them.</div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">Auto Assessments · AI-assisted grading · <a href="/api/health" target="_blank">server status</a></p>
+</div>
+
+<script>
+const API = "";
+/* ===== Edit to match your school's course list ===== */
+const COURSES = ["CSC 101","CSC 201","CSC 301","CSC 305","MTH 101","PHY 101","GST 101"];
+
+/* ---------- tabs ---------- */
+function movePill(){
+  const active = document.querySelector("#seg button.active");
+  const pill = document.getElementById("seg-pill");
+  pill.style.left = active.offsetLeft + "px";
+  pill.style.width = active.offsetWidth + "px";
+}
+function switchTab(t){
+  document.getElementById("tab-student").classList.toggle("active", t==="student");
+  document.getElementById("tab-lecturer").classList.toggle("active", t==="lecturer");
+  document.getElementById("view-student").classList.toggle("hidden", t!=="student");
+  document.getElementById("view-lecturer").classList.toggle("hidden", t!=="lecturer");
+  movePill();
+}
+window.addEventListener("resize", movePill);
+
+/* ---------- helpers ---------- */
+function showMsg(id, kind, text){ const el=document.getElementById(id); el.className="msg "+kind; el.textContent=text; }
+function clearMsg(id){ const el=document.getElementById(id); el.className="msg"; el.textContent=""; }
+function setBusy(id, busy, label){
+  const b=document.getElementById(id);
+  if(busy){ b.dataset.old=b.innerHTML; b.disabled=true; b.innerHTML="⏳ "+(label||"Working…"); }
+  else { b.disabled=false; b.innerHTML=b.dataset.old||b.innerHTML; }
+}
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function timeAgo(ts){ const s=(Date.now()-ts)/1000; if(s<60)return "just now"; if(s<3600)return Math.floor(s/60)+"m ago"; if(s<86400)return Math.floor(s/3600)+"h ago"; return new Date(ts).toLocaleString(); }
+
+/* ---------- health check ---------- */
+(async () => {
+  const dot=document.getElementById("health-dot"), txt=document.getElementById("health-txt");
+  try{
+    const r = await fetch(API+"/api/health");
+    const d = await r.json();
+    if(d.status==="ok"){ dot.classList.add("on"); txt.textContent="Server online — ready to mark"; }
+    else throw 0;
+  }catch(e){ dot.classList.add("off"); txt.textContent="Server unreachable"; }
+})();
+
+/* ---------- courses ---------- */
+function fillCourseSelects(){
+  document.getElementById("course-list").innerHTML = COURSES.map(c=>`<option value="${esc(c)}">`).join("");
+  document.getElementById("l-course").innerHTML =
+    COURSES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__custom">＋ Other / custom…</option>`;
+}
+function courseChanged(){ document.getElementById("l-course-custom").classList.toggle("hidden", document.getElementById("l-course").value!=="__custom"); }
+function currentCourse(){ const v=document.getElementById("l-course").value; return v==="__custom" ? document.getElementById("l-course-custom").value.trim() : v; }
+
+/* ---------- student: dropzone ---------- */
+const drop=document.getElementById("drop"), fileInput=document.getElementById("s-file");
+drop.onclick=()=>fileInput.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;showFname();}};
+fileInput.onchange=showFname;
+function showFname(){ const f=fileInput.files[0]; document.getElementById("fname").textContent=f?`✅ ${f.name} (${(f.size/1024/1024).toFixed(2)} MB)`:""; }
+
+/* ---------- marking overlay ---------- */
+let ovTimer=null;
+const STEPS=["Uploading your script…","Extracting text from the PDF…","Consulting the rubric…","Awarding marks per question…","Writing justifications…","Recording to the register…"];
+function overlayOn(){
+  const ov=document.getElementById("overlay"); ov.classList.add("show");
+  let i=0; document.getElementById("ov-step").textContent=STEPS[0];
+  ovTimer=setInterval(()=>{ i=(i+1)%STEPS.length; document.getElementById("ov-step").textContent=STEPS[i]; }, 4500);
+}
+function overlayOff(){ clearInterval(ovTimer); document.getElementById("overlay").classList.remove("show"); }
+
+/* ---------- student: submit ---------- */
+async function submitAssignment(){
+  clearMsg("s-msg");
+  document.getElementById("s-result").classList.add("hidden");
+  const course=document.getElementById("s-course").value.trim();
+  const matric=document.getElementById("s-matric").value.trim();
+  const file=fileInput.files[0];
+  if(!course) return showMsg("s-msg","err","Please pick or enter your course.");
+  if(!matric) return showMsg("s-msg","err","Please enter your matric number.");
+  if(!file)   return showMsg("s-msg","err","Please choose your PDF file.");
+  if(!/\.pdf$/i.test(file.name)) return showMsg("s-msg","err","Only PDF files are accepted.");
+
+  const fd=new FormData();
+  fd.append("file",file); fd.append("matric_no",matric); fd.append("course",course);
+
+  setBusy("submit-btn",true,"Submitting…");
+  overlayOn();
+  try{
+    const res=await fetch(API+"/api/student/submit",{method:"POST",body:fd});
+    const d=await safeJson(res);
+    if(d.status==="success"){ showMsg("s-msg","ok",d.message||"Submission received, marked, and recorded ✅"); renderResult(d); logMarking(d); }
+    else if(d.status==="partial"){ showMsg("s-msg","warnm",d.message||"Submission saved, but marking/recording was partial."); if(d.total_score!==undefined){renderResult(d);logMarking(d);} }
+    else showMsg("s-msg","err",d.message||"Submission failed.");
+  }catch(e){ showMsg("s-msg","err","Network error — could not reach the server. "+e.message); }
+  finally{ overlayOff(); setBusy("submit-btn",false); }
+}
+
+function countUp(el, to, suffix=""){
+  const start=performance.now(), dur=1200;
+  (function tick(t){ const p=Math.min((t-start)/dur,1), e=1-Math.pow(1-p,3);
+    el.textContent=(to*e).toFixed(to%1?1:0)+suffix; if(p<1)requestAnimationFrame(tick); })(start);
+}
+function renderResult(d){
+  const total=d.total_score, max=d.max_score;
+  const pct=(typeof total==="number"&&typeof max==="number"&&max>0)?Math.round(total/max*100):null;
+  document.getElementById("r-total").textContent=total??"–";
+  document.getElementById("r-max").textContent=max??"–";
+  document.getElementById("r-name").textContent=d.student_name||"—";
+  document.getElementById("r-matric").textContent=(d.matric_no||"")+(d.course?" · "+d.course:"");
+  const ring=document.getElementById("ring-fg");
+  ring.style.strokeDashoffset=439.8;
+  document.getElementById("s-result").classList.remove("hidden");
+  setTimeout(()=>{ if(pct!==null){ ring.style.strokeDashoffset=439.8*(1-pct/100); countUp(document.getElementById("r-percent"),pct,"%"); } },80);
+  const body=document.getElementById("r-qbody"); body.innerHTML="";
+  (d.questions||[]).forEach((q,i)=>{
+    const earned=q.score??q.earned??"–", poss=q.max_score??q.max??"";
+    const good=typeof earned==="number"&&typeof poss==="number"&&poss>0&&earned>=poss*0.5;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td><b>${esc(q.id||("Q"+(i+1)))}</b></td>
+      <td><span class="badge ${good?"p":"f"}">${esc(earned)}${poss!==""?" / "+esc(poss):""}</span></td>
+      <td>${esc(q.justification||q.feedback||"—")}</td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById("s-result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ---------- marked-scripts: lecturer portal feed ----------
+   Primary source: GET /api/lecturer/justifications (server-stored records, per matric)
+   Fallback: markings captured live in this browser (localStorage)              */
+function safeJson(response) {
+  return response.json().catch(() => ({ status: "error", message: "Bad server response" }));
+}
+
+function logMarking(d){
+  try{
+    const log=JSON.parse(localStorage.getItem("aa_marked_log")||"[]");
+    log.unshift({ ts:Date.now(), matric:d.matric_no||"?", name:d.student_name||"", course:d.course||"",
+                  total:d.total_score, max:d.max_score, questions:d.questions||[], status:d.status });
+    localStorage.setItem("aa_marked_log", JSON.stringify(log.slice(0,100)));
+  }catch(e){}
+}
+
+async function refreshJustifications(){
+  const note=document.getElementById("j-note");
+  try{
+    const {http,data}=await api("/api/lecturer/justifications");
+    if(http===401){ logout(); return; }
+    if(data.status==="success"){
+      note.style.display="none";
+      renderServerLog(data.data||[]);
+    }else{
+      note.style.display="block";
+      note.textContent=data.message||"Could not load marked scripts.";
+    }
+  }catch(e){
+    note.style.display="block";
+    note.textContent="Could not refresh marked scripts: "+e.message;
+  }
+}
+
+function renderServerLog(rows){
+  const listEl=document.getElementById("j-list"), emptyEl=document.getElementById("j-empty");
+  listEl.innerHTML=""; emptyEl.classList.toggle("hidden", rows.length>0);
+  rows.forEach(r=>{
+    const div=document.createElement("div"); div.className="jrow";
+    div.innerHTML=`
+      <div class="top">
+        <div>
+          <span class="who">${esc(r.matric_no)}</span> <span class="chev">▸</span>
+          <div class="meta">${esc(r.course)} · marked script awaiting review</div>
+        </div>
+        <span class="badge b">view breakdown</span>
+      </div>
+      <div class="jbody" style="text-align:left">${justificationHTML(r, r.matric_no)}</div>`;
+    div.querySelector(".top").addEventListener("click",()=>div.classList.toggle("open"));
+    listEl.appendChild(div);
+  });
+}
+
+function justificationHTML(rec, matric){
+  const head=`🧾 Marked script — <b>${esc(rec.student_name||"Unknown student")}</b> · <b>${esc(rec.matric_no||matric)}</b> · ${esc(rec.course||"")}
+Score: <b>${esc(rec.total_score ?? "–")} / ${esc(rec.max_score ?? "–")}</b> · Submitted: ${esc(rec.submitted_at||"—")} · File: ${esc(rec.pdf_file||"—")}`;
+  const lines=(rec.questions||[]).map(q=>{
+    const reason = q.justification || q.reason || q.feedback || "No score reason was recorded.";
+    const keyPoints = Array.isArray(q.key_points_found) && q.key_points_found.length ? q.key_points_found.join(", ") : (q.key_points && q.key_points !== "generally_assess" ? q.key_points : "General assessment");
+    return `\n• <b>${esc(q.id||"Q")}</b> — <b>${esc(q.score ?? "–")}/${esc(q.max_score ?? "–")}</b>\n   Why this score: ${esc(reason)}\n   Key evidence: ${esc(keyPoints)}`;
+  }).join("");
+  const overall = rec.overall_reason ? `\n\nOverall rationale: ${esc(rec.overall_reason)}` : "";
+  return head + lines + overall;
+}
+
+function renderLocalLog(){
+  const listEl=document.getElementById("j-list"), emptyEl=document.getElementById("j-empty");
+  let log=[]; try{ log=JSON.parse(localStorage.getItem("aa_marked_log")||"[]"); }catch(e){}
+  listEl.innerHTML=""; emptyEl.classList.toggle("hidden", log.length>0);
+  log.forEach(r=>{
+    const pct=(typeof r.total==="number"&&typeof r.max==="number"&&r.max>0)?Math.round(r.total/r.max*100)+"%":"–";
+    const div=document.createElement("div"); div.className="jrow";
+    const just=(r.questions||[]).map(q=>{
+      const reason = q.justification || q.reason || q.feedback || "No score reason was recorded.";
+      const keyPoints = Array.isArray(q.key_points_found) && q.key_points_found.length ? q.key_points_found.join(", ") : "General assessment";
+      return `• ${q.id||"Q"}: ${reason} | Key evidence: ${keyPoints}`;
+    }).join("\n");
+    div.innerHTML=`
+      <div class="top" onclick="this.parentElement.classList.toggle('open')">
+        <div>
+          <span class="who">${esc(r.name||r.matric)}</span> <span class="chev">▸</span>
+          <div class="meta">${esc(r.matric)} · ${esc(r.course)} · ${esc(r.total??"–")}/${esc(r.max??"–")} (${pct}) · ${timeAgo(r.ts)} ${r.status==="partial"?"· ⚠️ partially recorded":""}</div>
+        </div>
+        <span class="badge ${r.status==="success"?"p":"f"}">${r.status==="success"?"recorded":"partial"}</span>
+      </div>
+      <div class="jbody"><b>AI justifications</b>\n${esc(just)||"—"}</div>`;
+    listEl.appendChild(div);
+  });
+}
+function clearLog(){ if(confirm("Clear the locally captured markings from this browser?")){ localStorage.removeItem("aa_marked_log"); renderLocalLog(); } }
+
+/* ---------- lecturer: auth ---------- */
+let lecturerAccessToken=null;
+function token(){ return lecturerAccessToken; }
+async function api(path, opts={}){
+  opts.headers=Object.assign({},opts.headers);
+  if(opts.body&&typeof opts.body==="string") opts.headers["Content-Type"]="application/json";
+  if(token()) opts.headers["Authorization"]="Bearer "+token();
+  const res=await fetch(API+path,opts);
+  return { http:res.status, data:await safeJson(res) };
+}
+async function lecturerLogin(){
+  clearMsg("l-login-msg");
+  const password=document.getElementById("l-pass").value;
+  if(!password) return showMsg("l-login-msg","err","Enter the password.");
+  setBusy("login-btn",true,"Verifying…");
+  try{
+    const {http,data}=await api("/api/lecturer/login",{method:"POST",body:JSON.stringify({password})});
+    if(http===200&&data.status==="success"){
+      lecturerAccessToken=data.token;
+      showPanel();
+    }else showMsg("l-login-msg","err",data.message||"Invalid password.");
+  }catch(e){ showMsg("l-login-msg","err","Network error: "+e.message); }
+  finally{ setBusy("login-btn",false); }
+}
+let justificationRefreshTimer=null;
+function showPanel(){
+  document.getElementById("l-login").classList.add("hidden");
+  document.getElementById("l-panel").classList.remove("hidden");
+  refreshJustifications();
+  if(!justificationRefreshTimer) justificationRefreshTimer=setInterval(refreshJustifications,15000);
+}
+function logout(){
+  clearInterval(justificationRefreshTimer);
+  justificationRefreshTimer=null;
+  lecturerAccessToken=null;
+  document.getElementById("l-panel").classList.add("hidden");
+  document.getElementById("l-login").classList.remove("hidden");
+}
+
+/* ---------- rubric builder ---------- */
+let qCount=0;
+function addQuestion(prefill={}){
+  qCount++;
+  const customKeys=prefill.key_points&&prefill.key_points!=="generally_assess"?esc(prefill.key_points):"";
+  const div=document.createElement("div"); div.className="qcard";
+  div.innerHTML=`
+    <div class="qhead"><h4>QUESTION <span class="qnum">${qCount}</span></h4><button class="x" title="Remove" onclick="this.closest('.qcard').remove();renumber()">✕</button></div>
+    <div class="row">
+      <div><label>ID</label><input type="text" class="q-id" placeholder="Q1" value="${esc(prefill.id||"")}"/></div>
+      <div><label>Max score</label><input type="number" class="q-max" min="1" placeholder="10" value="${esc(prefill.max_score||"")}"/></div>
+    </div>
+    <label>Question text</label>
+    <textarea class="q-text" placeholder="State the question exactly as students should answer it…">${esc(prefill.question||"")}</textarea>
+    <label>🔑 Key the AI should look out for</label>
+    <select class="q-keymode" onchange="keyModeChanged(this)">
+      <option value="generally_assess" ${!customKeys?"selected":""}>Generally assess — AI judges the answer holistically</option>
+      <option value="custom" ${customKeys?"selected":""}>Custom keywords / key points…</option>
+    </select>
+    <input type="text" class="q-keys ${customKeys?"":"hidden"}" style="margin-top:8px"
+           placeholder="e.g. photosynthesis, chlorophyll, light-dependent reaction" value="${customKeys}"/>`;
+  document.getElementById("q-list").appendChild(div);
+}
+function keyModeChanged(sel){ const inp=sel.parentElement.querySelector(".q-keys"); inp.classList.toggle("hidden",sel.value!=="custom"); if(sel.value==="custom")inp.focus(); }
+function renumber(){ document.querySelectorAll("#q-list .qnum").forEach((s,i)=>s.textContent=i+1); }
+function collectQuestions(){
+  return [...document.querySelectorAll("#q-list .qcard")].map((c,i)=>({
+    id:c.querySelector(".q-id").value.trim()||("Q"+(i+1)),
+    question:c.querySelector(".q-text").value.trim(),
+    max_score:Number(c.querySelector(".q-max").value)||0,
+    key_points:c.querySelector(".q-keymode").value==="custom"?c.querySelector(".q-keys").value.trim():"generally_assess",
+  }));
+}
+async function saveRubric(){
+  clearMsg("l-msg");
+  if(!token()) return showMsg("l-msg","err","Not logged in.");
+  const course=currentCourse(), questions=collectQuestions();
+  if(!course) return showMsg("l-msg","err","Pick a course (or type a custom one).");
+  if(!questions.length) return showMsg("l-msg","err","Add at least one question.");
+  if(questions.some(q=>!q.question)) return showMsg("l-msg","err","Every question needs text.");
+  const payload={course,questions};
+  const title=document.getElementById("l-title").value.trim(); if(title)payload.title=title;
+  setBusy("save-btn",true,"Saving & notifying…");
+  try{
+    const {http,data}=await api("/api/lecturer/rubric",{method:"POST",body:JSON.stringify(payload)});
+    if(data.status==="success") showMsg("l-msg","ok",`Rubric saved (${data.question_count} question${data.question_count===1?"":"s"}). WhatsApp sent: ${data.whatsapp_sent?"✅":"⚠️ failed"}`);
+    else if(http===401){ logout(); showMsg("l-msg","err","Session expired — log in again."); }
+    else showMsg("l-msg","err",(data.message||"Could not save rubric.")+(data.missing_fields?" Missing: "+data.missing_fields.join(", "):""));
+  }catch(e){ showMsg("l-msg","err","Network error: "+e.message); }
+  finally{ setBusy("save-btn",false); }
+}
+async function loadRubric(){
+  const view=document.getElementById("rubric-view");
+  const {http,data}=await api("/api/lecturer/rubric");
+  if(http===200&&data.status==="success"){
+    view.classList.remove("hidden"); view.textContent=JSON.stringify(data.data,null,2);
+    const r=data.data;
+    if(r.course){ const sel=document.getElementById("l-course");
+      if([...sel.options].some(o=>o.value===r.course)) sel.value=r.course;
+      else { sel.value="__custom"; document.getElementById("l-course-custom").value=r.course; }
+      courseChanged(); }
+    document.getElementById("q-list").innerHTML=""; qCount=0;
+    (r.questions||[]).forEach(q=>addQuestion(q));
+  }else if(http===404){ view.classList.remove("hidden"); view.textContent="No rubric set yet."; }
+  else if(http===401){ logout(); }
+}
+
+/* ---------- boot ---------- */
+fillCourseSelects();
+addQuestion(); addQuestion();
+movePill();
+</script>
+</body>
+</html>

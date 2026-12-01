@@ -1,0 +1,25 @@
+{
+  "course": "CSC 101",
+  "matric_no": "ENG/COE/24/027",
+  "student_name": "Awa Mark Awa",
+  "total_score": 10,
+  "max_score": 100,
+  "questions": [
+    {
+      "id": "Q1",
+      "score": 10,
+      "max_score": 100,
+      "key_points_found": [
+        "ethical responsibilities",
+        "role of engineers in society",
+        "importance of engineering",
+        "meaning of the philosophy of engineering"
+      ],
+      "justification": "Submission lacks the required 50+ 2020+ references, contains generic textbook definitions, no depth or quantitative analysis, and exhibits AI\u2011style writing.",
+      "reason": "Submission lacks the required 50+ 2020+ references, contains generic textbook definitions, no depth or quantitative analysis, and exhibits AI\u2011style writing."
+    }
+  ],
+  "overall_reason": "Q1: Submission lacks the required 50+ 2020+ references, contains generic textbook definitions, no depth or quantitative analysis, and exhibits AI\u2011style writing.",
+  "submitted_at": 1792067257497.9973,
+  "pdf_file": "ENG_COE_24_027_b916ad34.pdf"
+}
